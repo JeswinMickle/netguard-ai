@@ -1,6 +1,6 @@
 ﻿"""Interactive Streamlit dashboard for NetGuard AI.
 
-Provides two input modes sharing the exact same parsing pipeline:
+Provides two input modes sharing the exact same parsing and translation pipeline:
 1. Demo Simulator: Generates synthetic Cisco-style syslog lines on demand.
 2. File Upload: Accepts exported ``.txt``, ``.log``, or ``.cfg`` files from
    Cisco Packet Tracer labs or live Netmiko captures.
@@ -13,10 +13,11 @@ import streamlit as st
 
 from collector.log_parser import parse_syslog
 from simulator.log_generator import generate_batch
+from translator.explainer import explain_syslog
 
 
 def ingest_raw_lines(lines: List[str]) -> int:
-    """Parse raw syslog lines and prepend valid events to session state.
+    """Parse raw syslog lines, enrich with explanations, and store in session state.
 
     Args:
         lines: Iterable of raw log strings from either the simulator or an
@@ -32,6 +33,9 @@ def ingest_raw_lines(lines: List[str]) -> int:
             continue
         parsed = parse_syslog(cleaned)
         if parsed:
+            insight = explain_syslog(parsed.get("msg", ""))
+            parsed["explanation"] = insight["explanation"]
+            parsed["recommended_action"] = insight["recommended_action"]
             st.session_state.logs.insert(0, parsed)
             added += 1
     return added
@@ -45,7 +49,6 @@ def render_dashboard() -> None:
     if "logs" not in st.session_state:
         st.session_state.logs = []
 
-    # Sidebar keeps data-source controls separated from the main analytics view.
     with st.sidebar:
         st.header("Data Source")
 
@@ -66,7 +69,6 @@ def render_dashboard() -> None:
             type=["txt", "log", "cfg"],
         )
         if uploaded_file is not None and st.button("Parse Uploaded File"):
-            # UploadedFile is an in-memory BytesIO buffer; decode safely as UTF-8.
             text = uploaded_file.getvalue().decode("utf-8", errors="replace")
             count = ingest_raw_lines(text.splitlines())
             if count > 0:
@@ -81,7 +83,6 @@ def render_dashboard() -> None:
         if st.button("Clear All Events"):
             st.session_state.logs = []
 
-    # Main content area: empty state or live KPI metrics + charts + table.
     if not st.session_state.logs:
         st.info(
             "Use the sidebar to **Generate Logs** (demo mode) or "
@@ -107,7 +108,7 @@ def render_dashboard() -> None:
     )
     filtered = df[df["severity"].isin(severity_filter)]
 
-    st.subheader("Parsed Syslog Feed")
+    st.subheader("Parsed Syslog Feed & Plain-English Analysis")
     st.dataframe(filtered, use_container_width=True)
 
 
