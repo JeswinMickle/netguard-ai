@@ -1,5 +1,17 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# Python / venv
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-.env
+
+# Local data / logs
+*.log
+*.db
