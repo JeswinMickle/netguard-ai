@@ -1,0 +1,191 @@
+
+# 2026-12-31 22:21:37.325662
++y
+
+# 2026-12-31 23:28:09.552069
++n
+
+# 2026-12-31 23:30:05.948592
++hi
+
+# 2026-12-31 23:32:12.541506
++Phase 1: Repo, Virtual Environment & Clean Foundation
++
++Goal: Have a properly isolated Python workspace tracked by Git without junk files.
++
++[ ] Create/open the project folder & initialize Git
++Run cd C:\Users\Admin\Desktop\netguard-ai
++Run git init -b main (sets main as your default branch)
++[ ] Create the project folders
++collector, simulator, ml_engine, translator, dashboard, tests, .github\workflows
++[ ] Create and activate a Python virtual environment
++Run python -m venv .venv
++Run .\.venv\Scripts\Activate.ps1
++Check: Your PowerShell prompt now starts with (.venv)
++[ ] Create a .gitignore file in the root folder so Git skips cache/venv files:
++.venv/
++__pycache__/
++*.pyc
++.pytest_cache/
++.env
++[ ] Create requirements.txt with your core dependencies (pytest>=8.0, networkx>=3.2, scikit-learn>=1.4, pandas>=2.2, streamlit>=1.35)
++[ ] Install the dependencies inside your venv:
++Run pip install -r requirements.txt
++[ ] Create README.md with just a 2–3 line description of netguard-ai (we'll expand it later)
++[ ] Verify Git status
++Run git status
++Check: .venv/ should not appear in the untracked files list because .gitignore is hiding it.
++Phase 2: First Real Module (collector/) & Automated Tests (tests/)
++
++Goal: Build a working syslog parser, write unit tests, and prove pytest catches bugs.
++
++[ ] Create an empty collector/__init__.py (tells Python collector is an importable package)
++[ ] Write collector/log_parser.py with two functions:
++classify_severity(message: str) -> str — returns "Critical", "Warning", or "Informational" based on keywords (DOWN, FLOOD, SPOOF, FAIL, ERROR → Critical; WARN, FLAP, HIGH, RETRY → Warning; else Informational).
++parse_syslog(line: str) -> dict | None — uses a regex pattern to extract timestamp, host, and msg, then attaches "severity". Returns None if a line doesn't match.
++[ ] Test it quickly by hand (optional sanity check) by running a quick Python one-liner in the terminal against a sample Cisco syslog line like:
++"Dec 31 10:15:01 SW-1 %LINK-3-UPDOWN: Interface Gi0/4, changed state to down"
++[ ] Write tests/test_log_parser.py with at least 3 unit tests:
++One test for a "Critical" log line (checks host and severity)
++One test for an "Informational" log line
++One test for a malformed/invalid line (checks that parse_syslog returns None)
++[ ] Run pytest locally
++Run pytest -v
++Check: All 3 tests show PASSED.
++[ ] Do a quick "sanity check" commit
++Run git add .
++Run git commit -m "feat: project skeleton, syslog parser, and unit tests"
++Phase 3: GitHub Repository & GitHub Actions CI/CD
++
++Goal: Automate testing on every push to GitHub and see a pipeline fail and pass.
++
++[ ] Create a new empty repository on GitHub named netguard-ai
++Leave "Add a README", ".gitignore", and "License" unchecked (so it doesn't conflict with your local repo).
++[ ] Create the CI workflow file at .github\workflows\ci.yml with a job that:
++Triggers on push and pull_request to main
++Checks out your code (actions/checkout@v4)
++Sets up Python 3.12 (actions/setup-python@v5)
++Runs pip install -r requirements.txt
++Runs pytest -v
++[ ] Commit the workflow file
++Run git add .github/workflows/ci.yml
++Run git commit -m "ci: add GitHub Actions pytest workflow"
++[ ] Connect your local repo to GitHub and push
++Run git remote add origin [https://github.com/](https://github.com/)<YOUR-USERNAME>/netguard-ai.git
++Run git push -u origin main
++[ ] Verify your first green build
++Open your repo on GitHub → Actions tab → click the netguard-ai workflow run.
++Check: Every step shows a green checkmark and pytest -v reports your tests passed.
++[ ] (Recommended learning test) Intentionally break one assertion in tests/test_log_parser.py, push it, watch GitHub Actions turn red, then fix it and push again so it turns green.
+
+# 2026-12-31 23:32:16.660021
++D
+
+# 2026-12-31 23:44:22.668601
++Phase 1: Repo, Virtual Environment & Clean Foundation
++
++Goal: Have a properly isolated Python workspace tracked by Git without junk files.
++
++[ ] Create/open the project folder & initialize Git
++Run cd C:\Users\Admin\Desktop\netguard-ai
++Run git init -b main (sets main as your default branch)
++[ ] Create the project folders
++collector, simulator, ml_engine, translator, dashboard, tests, .github\workflows
++[ ] Create and activate a Python virtual environment
++Run python -m venv .venv
++Run .\.venv\Scripts\Activate.ps1
++Check: Your PowerShell prompt now starts with (.venv)
++[ ] Create a .gitignore file in the root folder so Git skips cache/venv files:
++.venv/
++__pycache__/
++*.pyc
++.pytest_cache/
++.env
++[ ] Create requirements.txt with your core dependencies (pytest>=8.0, networkx>=3.2, scikit-learn>=1.4, pandas>=2.2, streamlit>=1.35)
++[ ] Install the dependencies inside your venv:
++Run pip install -r requirements.txt
++[ ] Create README.md with just a 2–3 line description of netguard-ai (we'll expand it later)
++[ ] Verify Git status
++Run git status
++Check: .venv/ should not appear in the untracked files list because .gitignore is hiding it.
++Phase 2: First Real Module (collector/) & Automated Tests (tests/)
++
++Goal: Build a working syslog parser, write unit tests, and prove pytest catches bugs.
++
++[ ] Create an empty collector/__init__.py (tells Python collector is an importable package)
++[ ] Write collector/log_parser.py with two functions:
++classify_severity(message: str) -> str — returns "Critical", "Warning", or "Informational" based on keywords (DOWN, FLOOD, SPOOF, FAIL, ERROR → Critical; WARN, FLAP, HIGH, RETRY → Warning; else Informational).
++parse_syslog(line: str) -> dict | None — uses a regex pattern to extract timestamp, host, and msg, then attaches "severity". Returns None if a line doesn't match.
++[ ] Test it quickly by hand (optional sanity check) by running a quick Python one-liner in the terminal against a sample Cisco syslog line like:
++"Dec 31 10:15:01 SW-1 %LINK-3-UPDOWN: Interface Gi0/4, changed state to down"
++[ ] Write tests/test_log_parser.py with at least 3 unit tests:
++One test for a "Critical" log line (checks host and severity)
++One test for an "Informational" log line
++One test for a malformed/invalid line (checks that parse_syslog returns None)
++[ ] Run pytest locally
++Run pytest -v
++Check: All 3 tests show PASSED.
++[ ] Do a quick "sanity check" commit
++Run git add .
++Run git commit -m "feat: project skeleton, syslog parser, and unit tests"
++Phase 3: GitHub Repository & GitHub Actions CI/CD
++
++Goal: Automate testing on every push to GitHub and see a pipeline fail and pass.
++
++[ ] Create a new empty repository on GitHub named netguard-ai
++Leave "Add a README", ".gitignore", and "License" unchecked (so it doesn't conflict with your local repo).
++[ ] Create the CI workflow file at .github\workflows\ci.yml with a job that:
++Triggers on push and pull_request to main
++Checks out your code (actions/checkout@v4)
++Sets up Python 3.12 (actions/setup-python@v5)
++Runs pip install -r requirements.txt
++Runs pytest -v
++[ ] Commit the workflow file
++Run git add .github/workflows/ci.yml
++Run git commit -m "ci: add GitHub Actions pytest workflow"
++[ ] Connect your local repo to GitHub and push
++Run git remote add origin [https://github.com/](https://github.com/JeswinMickle/netguard-ai.git)
++Run git push -u origin main
++[ ] Verify your first green build
++Open your repo on GitHub → Actions tab → click the netguard-ai workflow run.
++Check: Every step shows a green checkmark and pytest -v reports your tests passed.
++[ ] (Recommended learning test) Intentionally break one assertion in tests/test_log_parser.py, push it, watch GitHub Actions turn red, then fix it and push again so it turns green.
+
+# 2026-12-31 23:44:29.662518
++y
+
+# 2026-12-31 23:53:17.329041
++d
+
+# 2026-12-31 23:53:20.014176
++Create tests/test_log_parser.py with 3 pytest unit tests for collector/log_parser.py: one Critical line, one Informational line, and one malformed line returning None.
++
+
+# 2026-12-31 23:56:24.261181
++y
+
+# 2027-01-01 00:00:03.018382
++pytest -v
++
+
+# 2027-01-01 00:05:45.878696
++y
+
+# 2027-01-01 00:12:23.957296
++/undo
++/undo
++
+
+# 2027-01-01 00:12:33.849644
++/add collector/log_parser.py
++
+
+# 2027-01-01 00:12:43.536805
++y
+
+# 2027-01-01 00:12:50.988915
++/run pytest -v
++
+
+# 2027-01-01 00:15:37.426891
++n
