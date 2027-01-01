@@ -1,30 +1,94 @@
-﻿import pandas as pd
+﻿"""Interactive Streamlit dashboard for NetGuard AI.
+
+Provides two input modes sharing the exact same parsing pipeline:
+1. Demo Simulator: Generates synthetic Cisco-style syslog lines on demand.
+2. File Upload: Accepts exported ``.txt``, ``.log``, or ``.cfg`` files from
+   Cisco Packet Tracer labs or live Netmiko captures.
+"""
+
+from typing import List
+
+import pandas as pd
 import streamlit as st
 
 from collector.log_parser import parse_syslog
 from simulator.log_generator import generate_batch
 
-st.set_page_config(page_title="NetGuard AI", layout="wide")
-st.title("NetGuard AI - Network Log Monitor")
 
-if "logs" not in st.session_state:
-    st.session_state.logs = []
+def ingest_raw_lines(lines: List[str]) -> int:
+    """Parse raw syslog lines and prepend valid events to session state.
 
-col1, col2 = st.columns([1, 5])
-with col1:
-    batch_size = st.number_input("Logs to generate", min_value=1, max_value=50, value=10)
-    if st.button("Generate Logs", type="primary"):
-        raw_lines = generate_batch(int(batch_size))
-        for line in raw_lines:
-            parsed = parse_syslog(line)
-            if parsed:
-                st.session_state.logs.insert(0, parsed)
-    if st.button("Clear"):
+    Args:
+        lines: Iterable of raw log strings from either the simulator or an
+            uploaded Packet Tracer/Netmiko export file.
+
+    Returns:
+        The number of lines that were successfully parsed and added.
+    """
+    added = 0
+    for line in lines:
+        cleaned = line.strip()
+        if not cleaned:
+            continue
+        parsed = parse_syslog(cleaned)
+        if parsed:
+            st.session_state.logs.insert(0, parsed)
+            added += 1
+    return added
+
+
+def render_dashboard() -> None:
+    """Render the main NetGuard AI monitoring interface."""
+    st.set_page_config(page_title="NetGuard AI", layout="wide")
+    st.title("NetGuard AI - Network Log Monitor")
+
+    if "logs" not in st.session_state:
         st.session_state.logs = []
 
-if not st.session_state.logs:
-    st.info("Click **Generate Logs** to simulate incoming network events.")
-else:
+    # Sidebar keeps data-source controls separated from the main analytics view.
+    with st.sidebar:
+        st.header("Data Source")
+
+        st.subheader("1. Demo Simulator")
+        batch_size = st.number_input(
+            "Logs to generate", min_value=1, max_value=50, value=10
+        )
+        if st.button("Generate Logs", type="primary"):
+            raw_lines = generate_batch(int(batch_size))
+            count = ingest_raw_lines(raw_lines)
+            st.success(f"Added {count} simulated events.")
+
+        st.divider()
+
+        st.subheader("2. Upload Lab Export")
+        uploaded_file = st.file_uploader(
+            "Upload Packet Tracer / Netmiko log (.txt, .log, .cfg)",
+            type=["txt", "log", "cfg"],
+        )
+        if uploaded_file is not None and st.button("Parse Uploaded File"):
+            # UploadedFile is an in-memory BytesIO buffer; decode safely as UTF-8.
+            text = uploaded_file.getvalue().decode("utf-8", errors="replace")
+            count = ingest_raw_lines(text.splitlines())
+            if count > 0:
+                st.success(f"Parsed {count} valid syslog events.")
+            else:
+                st.warning(
+                    "No valid syslog lines matched the parser format in this file."
+                )
+
+        st.divider()
+
+        if st.button("Clear All Events"):
+            st.session_state.logs = []
+
+    # Main content area: empty state or live KPI metrics + charts + table.
+    if not st.session_state.logs:
+        st.info(
+            "Use the sidebar to **Generate Logs** (demo mode) or "
+            "**Upload a Lab Export** (.txt / .log / .cfg) to begin."
+        )
+        return
+
     df = pd.DataFrame(st.session_state.logs)
 
     m1, m2, m3, m4 = st.columns(4)
@@ -45,3 +109,7 @@ else:
 
     st.subheader("Parsed Syslog Feed")
     st.dataframe(filtered, use_container_width=True)
+
+
+if __name__ == "__main__":
+    render_dashboard()
