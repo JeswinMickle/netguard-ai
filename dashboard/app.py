@@ -1,6 +1,7 @@
 ﻿"""Interactive Streamlit dashboard for NetGuard AI.
 
-Provides two input modes sharing the exact same parsing and translation pipeline:
+Provides two input modes sharing the exact same parsing, translation, and ML
+anomaly detection pipeline:
 1. Demo Simulator: Generates synthetic Cisco-style syslog lines on demand.
 2. File Upload: Accepts exported ``.txt``, ``.log``, or ``.cfg`` files from
    Cisco Packet Tracer labs or live Netmiko captures.
@@ -12,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 from collector.log_parser import parse_syslog
+from ml_engine.detector import detect_anomalies
 from simulator.log_generator import generate_batch
 from translator.explainer import explain_syslog
 
@@ -90,13 +92,15 @@ def render_dashboard() -> None:
         )
         return
 
-    df = pd.DataFrame(st.session_state.logs)
+    scored_logs = detect_anomalies(st.session_state.logs)
+    df = pd.DataFrame(scored_logs)
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Total Events", len(df))
     m2.metric("Critical", int((df["severity"] == "Critical").sum()))
     m3.metric("Warning", int((df["severity"] == "Warning").sum()))
     m4.metric("Informational", int((df["severity"] == "Informational").sum()))
+    m5.metric("Anomalies", int((df["anomaly_status"] == "Anomaly").sum()))
 
     st.subheader("Events by Severity")
     st.bar_chart(df["severity"].value_counts())
@@ -108,7 +112,7 @@ def render_dashboard() -> None:
     )
     filtered = df[df["severity"].isin(severity_filter)]
 
-    st.subheader("Parsed Syslog Feed & Plain-English Analysis")
+    st.subheader("Parsed Syslog Feed, Explanations & Anomaly Detection")
     st.dataframe(filtered, use_container_width=True)
 
 
